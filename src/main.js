@@ -1,82 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voxel Christmas tree</title>
-<meta name="claude:search" content="A fullscreen voxel Christmas tree diorama built from cubes, turning slowly under a night sky with pixel snow and twinkling stars. Drag to turn it, tap the tree to hang extra lights, and try options for snow, glow, stars, spin, a greeting and the sky colour. Built with three.js.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden}
-body{background:var(--sky);color:#eef3ff;font:16px/1.4 system-ui,sans-serif}
-body[data-sky=night]{--sky:linear-gradient(#050a1c,#122248 65%,#1f3766)}
-body[data-sky=dusk]{--sky:linear-gradient(#1a2340,#4a5d85 55%,#a8b8cc)}
-body[data-sky=plain]{--sky:#f4f1ea}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#back,#front{pointer-events:none}
-#gl{cursor:grab}
-h1{position:fixed;top:max(6vh,24px);left:0;right:0;margin:0;padding:0 16px;text-align:center;font:400 clamp(26px,6.5vw,60px)/1.1 Silkscreen,monospace;color:#ffe39a;text-shadow:0 0 22px #ffb34799;pointer-events:none}
-body[data-sky=plain] h1{color:#b3262b;text-shadow:none}
-.hint{position:fixed;left:50%;bottom:max(4vh,20px);translate:-50% 0;margin:0;width:max-content;max-width:calc(100vw - 150px);padding:8px 14px;border-radius:20px;background:#0b1430b3;font-size:14px;text-align:center;pointer-events:none;transition:opacity .8s}
-.gone{opacity:0}
-#opt{position:fixed;right:16px;bottom:max(4vh,16px);min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #ffffff40;background:#0b1430cc;color:#eef3ff;font:600 15px system-ui,sans-serif;cursor:pointer}
-#panel{position:fixed;right:16px;bottom:calc(max(4vh,16px) + 56px);width:min(290px,calc(100vw - 32px));padding:14px 16px;border-radius:14px;background:#0b1430f2;border:1px solid #ffffff26;display:grid;gap:4px}
-#panel[hidden]{display:none}
-#panel p{margin:0 0 4px;font-weight:600}
-#panel label{display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer}
-input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:13px;background:#ffffff33;position:relative;cursor:pointer;transition:background .2s;margin:0}
-input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:translate .2s}
-input:checked{background:#e0a92e}input:checked::before{translate:20px 0}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
-.seg button,#reset{min-height:44px;border-radius:10px;border:1px solid #ffffff33;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
-.seg button[aria-pressed=true]{background:#e0a92e;color:#1a1305;border-color:#e0a92e;font-weight:600}
-#reset{margin-top:8px}
-button:focus-visible,input:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
-</style>
-</head>
-<body data-sky="night">
-<canvas id="back"></canvas>
-<canvas id="gl" role="img" aria-label="Voxel Christmas tree. Drag to turn it, tap it to hang a light."></canvas>
-<canvas id="front"></canvas>
-<h1 id="msg" hidden>Merry Christmas</h1>
-<p class="hint" id="hint">Drag to turn · Tap the tree to hang a light</p>
-<button id="opt" type="button" aria-expanded="false" aria-controls="panel">Options</button>
-<div id="panel" hidden>
-  <p>Try additions</p>
-  <label>Snow <input type="checkbox" data-k="snow"></label>
-  <label>Glowing lights <input type="checkbox" data-k="glow"></label>
-  <label>Stars <input type="checkbox" data-k="stars"></label>
-  <label>Spin <input type="checkbox" data-k="spin"></label>
-  <label>Greeting <input type="checkbox" data-k="message"></label>
-  <div class="seg" role="group" aria-label="Sky">
-    <button type="button" data-sky="night">Night</button>
-    <button type="button" data-sky="dusk">Dusk</button>
-    <button type="button" data-sky="plain">Plain</button>
-  </div>
-  <button id="reset" type="button">Remove lights I hung</button>
-</div>
-<p id="err" hidden style="position:fixed;left:12px;right:12px;top:12px;margin:0;font:13px/1.4 system-ui,sans-serif;color:#ffd6d2;background:#3a1512e6;padding:8px 10px;border-radius:8px"></p>
-<script>
-{
-const show = m => { const e = document.getElementById('err'); e.textContent = m; e.hidden = false; };
-addEventListener('error', e => show('Error: ' + (e.message || 'a script failed to load')), true);
-addEventListener('unhandledrejection', e => show('Error: ' + e.reason));
-setTimeout(() => { if (!window.treeStarted) show('The 3D scene did not start (three.js may not have loaded, or WebGL is off).'); }, 8000);
-}
-</script>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
-import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-const opts = { snow: true, glow: true, stars: true, spin: !still, message: false, sky: 'night', ...store.get('voxel-tree-opts', {}) };
 
 // ---------- tree layout (seeded, so the same tree every visit) ----------
 let seed = 12;
@@ -117,14 +46,21 @@ box(4, 5, 3, 0xc8323a, 0xf6e7b0); box(-7, 2, 3, 0x2f6fd6, 0xf6e7b0); box(-2, 7, 
 
 // ---------- scene ----------
 const el = document.getElementById('gl');
-const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true });
+} catch {
+  document.getElementById('err').hidden = false;
+  document.getElementById('hint').hidden = true;
+  throw new Error('WebGL unavailable');
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
 camera.position.set(30, 38.6, 30);
 const controls = new OrbitControls(camera, el);
 controls.target.set(0, 8.6, 0);
-Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: true, autoRotate: opts.spin, autoRotateSpeed: 1, minPolarAngle: 0.8, maxPolarAngle: 1.15 });
+Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: true, autoRotate: !still, autoRotateSpeed: 1, minPolarAngle: 0.8, maxPolarAngle: 1.15 });
 scene.add(new THREE.HemisphereLight(0xe6f0ff, 0x30402f, 2));
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.2); sun.position.set(10, 25, 14); scene.add(sun);
 
@@ -166,14 +102,14 @@ for (const L of lights) { L.col = new THREE.Color(L.c); L.ph = Math.random() * 7
 lights.forEach((L, i) => { placeLight(L, i); lit.setColorAt(i, L.col); });
 
 // lights the visitor hung, remembered per browser as [solid index, bulb index]
+const clock = new THREE.Clock();
 const hung = new Map();
 const hang = (id, b, pop) => {
   if (hung.has(id) || lights.length >= CAP) return;
   const s = solid[id], L = { x: s.x, y: s.y, z: s.z, c: bulbs[b], kind: 'hung', col: new THREE.Color(bulbs[b]), ph: Math.random() * 7, born: pop ? clock.elapsedTime : -9 };
   hung.set(id, b); lights.push(L); placeLight(L, lights.length - 1, 1.06); syncCount();
 };
-const clock = new THREE.Clock();
-for (const [id, b] of store.get('voxel-tree-lights', [])) if (solid[id]?.kind === 'tree') hang(id, b, false);
+for (const [id, b] of store.get('voxel-tree-lights', [])) if (solid[id]?.kind === 'tree' && bulbs[b]) hang(id, b, false);
 syncCount();
 
 // ---------- sky layers: stars and pixel snow, behind and in front ----------
@@ -184,24 +120,18 @@ const stars = Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.ran
 const flakes = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random(), w: Math.random() * 7 }));
 const draw2d = (t, dt) => {
   bg.clearRect(0, 0, W, H); fg.clearRect(0, 0, W, H);
-  const dark = opts.sky !== 'plain';
-  if (opts.stars && dark) {
-    bg.fillStyle = '#fff';
-    for (const s of stars) {
-      bg.globalAlpha = still ? 0.7 : 0.3 + 0.7 * Math.abs(Math.sin(t * 0.7 + s.ph));
-      const z = Math.round(s.s * k); bg.fillRect(Math.round(s.x * W), Math.round(s.y * H), z, z);
-    }
+  bg.fillStyle = fg.fillStyle = '#fff';
+  for (const s of stars) {
+    bg.globalAlpha = still ? 0.7 : 0.3 + 0.7 * Math.abs(Math.sin(t * 0.7 + s.ph));
+    const z = Math.round(s.s * k); bg.fillRect(Math.round(s.x * W), Math.round(s.y * H), z, z);
   }
-  if (opts.snow) {
-    bg.fillStyle = fg.fillStyle = dark ? '#fff' : '#9fb3cc';
-    for (const f of flakes) {
-      if (!still) {
-        f.y += dt * (0.03 + 0.09 * f.z); f.x += Math.sin(t * 0.6 + f.w) * dt * 0.01;
-        if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
-      }
-      const g = f.z < 0.7 ? bg : fg, s = Math.max(1, Math.round((1.5 + f.z * 4.5) * k));
-      g.globalAlpha = 0.45 + 0.5 * f.z; g.fillRect(Math.round(f.x * W), Math.round(f.y * H), s, s);
+  for (const f of flakes) {
+    if (!still) {
+      f.y += dt * (0.03 + 0.09 * f.z); f.x += Math.sin(t * 0.6 + f.w) * dt * 0.01;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
     }
+    const g = f.z < 0.7 ? bg : fg, s = Math.max(1, Math.round((1.5 + f.z * 4.5) * k));
+    g.globalAlpha = 0.45 + 0.5 * f.z; g.fillRect(Math.round(f.x * W), Math.round(f.y * H), s, s);
   }
   bg.globalAlpha = fg.globalAlpha = 1;
 };
@@ -235,26 +165,8 @@ el.addEventListener('pointerup', e => {
   store.set('voxel-tree-lights', [...hung]);
 });
 
-// ---------- options panel ----------
-const panel = document.getElementById('panel'), optBtn = document.getElementById('opt');
-const apply = () => {
-  document.body.dataset.sky = opts.sky;
-  document.getElementById('msg').hidden = !opts.message;
-  halos.visible = opts.glow;
-  controls.autoRotate = opts.spin;
-  for (const b of panel.querySelectorAll('[data-sky]')) b.setAttribute('aria-pressed', b.dataset.sky === opts.sky);
-  for (const i of panel.querySelectorAll('[data-k]')) i.checked = opts[i.dataset.k];
-  store.set('voxel-tree-opts', opts);
-};
-optBtn.addEventListener('click', () => { panel.hidden = !panel.hidden; optBtn.setAttribute('aria-expanded', !panel.hidden); });
-panel.addEventListener('change', e => { if (e.target.dataset.k) { opts[e.target.dataset.k] = e.target.checked; apply(); } });
-panel.addEventListener('click', e => { if (e.target.dataset.sky) { opts.sky = e.target.dataset.sky; apply(); } });
-document.getElementById('reset').addEventListener('click', () => { lights.length = base; hung.clear(); syncCount(); store.set('voxel-tree-lights', []); });
-apply();
-
 // ---------- loop ----------
 const level = (L, t) => L.kind === 'star' || still ? 1 : 0.25 + 0.75 * Math.min(1, Math.max(0, Math.sin(t * 1.6 + L.ph) * 3 + 0.5));
-window.treeStarted = true;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   lights.forEach((L, i) => {
@@ -264,12 +176,9 @@ renderer.setAnimationLoop(() => {
     const p = (t - L.born) / 0.35;
     if (p >= 0 && p <= 1.2) { placeLight(L, i, 1.06 + 0.9 * Math.max(0, 1 - p) ** 2); lit.instanceMatrix.needsUpdate = true; }
   });
-  if (lit.instanceColor) lit.instanceColor.needsUpdate = true;
+  lit.instanceColor.needsUpdate = true;
   haloGeo.attributes.color.needsUpdate = true;
   controls.update();
   renderer.render(scene, camera);
   draw2d(t, dt);
 });
-</script>
-</body>
-</html>
