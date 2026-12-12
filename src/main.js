@@ -104,13 +104,23 @@ lights.forEach((L, i) => { placeLight(L, i); lit.setColorAt(i, L.col); });
 // lights the visitor hung, remembered per browser as [solid index, bulb index]
 const clock = new THREE.Clock();
 const hung = new Map();
+const resetBtn = document.getElementById('reset');
+const saveHung = () => { store.set('voxel-tree-lights', [...hung]); resetBtn.hidden = !hung.size; };
 const hang = (id, b, pop) => {
   if (hung.has(id) || lights.length >= CAP) return;
-  const s = solid[id], L = { x: s.x, y: s.y, z: s.z, c: bulbs[b], kind: 'hung', col: new THREE.Color(bulbs[b]), ph: Math.random() * 7, born: pop ? clock.elapsedTime : -9 };
+  const s = solid[id], L = { id, x: s.x, y: s.y, z: s.z, c: bulbs[b], kind: 'hung', col: new THREE.Color(bulbs[b]), ph: Math.random() * 7, born: pop ? clock.elapsedTime : -9 };
   hung.set(id, b); lights.push(L); placeLight(L, lights.length - 1, 1.06); syncCount();
 };
+// remove one hung light: the last light takes over its slot
+const unhang = i => {
+  const L = lights[i], last = lights.pop();
+  hung.delete(L.id);
+  if (last !== L) { lights[i] = last; placeLight(last, i, 1.06); }
+  syncCount();
+};
 for (const [id, b] of store.get('voxel-tree-lights', [])) if (solid[id]?.kind === 'tree' && bulbs[b]) hang(id, b, false);
-syncCount();
+syncCount(); saveHung();
+resetBtn.addEventListener('click', () => { lights.length = base; hung.clear(); syncCount(); saveHung(); });
 
 // ---------- sky layers: stars and pixel snow, behind and in front ----------
 const back = document.getElementById('back'), front = document.getElementById('front');
@@ -160,9 +170,11 @@ el.addEventListener('pointerup', e => {
   ndc.set(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects([solidMesh, lit])[0];
-  if (!hit || hit.object !== solidMesh || solid[hit.instanceId].kind !== 'tree') return;
-  hang(hit.instanceId, Math.floor(Math.random() * bulbs.length), !still);
-  store.set('voxel-tree-lights', [...hung]);
+  if (!hit) return;
+  if (hit.object === lit) { if (lights[hit.instanceId].kind === 'hung') unhang(hit.instanceId); }
+  else if (solid[hit.instanceId].kind === 'tree') hang(hit.instanceId, Math.floor(Math.random() * bulbs.length), !still);
+  else return;
+  saveHung();
 });
 
 // ---------- loop ----------

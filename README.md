@@ -1,6 +1,6 @@
 # Voxel Christmas tree
 
-A fullscreen voxel Christmas tree page: drag to turn it, tap it to hang a light. Built with three.js, bundled by esbuild, and served by nginx in a container image.
+A fullscreen voxel Christmas tree page: drag to turn it, tap it to hang a light, tap the light again to take it down. A "Take lights down" button appears once any are hung. Built with three.js, bundled by esbuild, and served by nginx in a container image.
 
 ## Develop
 
