@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSS-only tree</title>
+<meta name="claude:search" content="A papercraft-style Christmas tree built from crossed triangles in pure CSS 3D, turning slowly with ornaments, a garland, a star and drifting snow. No JavaScript at all.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+.scene{--s:min(1vh,1.3vw);position:relative;height:100%;display:grid;place-items:center;perspective:calc(var(--s)*160)}
+.tree{position:relative;width:calc(var(--s)*46);height:calc(var(--s)*72);transform-style:preserve-3d;animation:spin 16s linear infinite}
+@keyframes spin{from{transform:rotateX(-10deg) rotateY(0)}to{transform:rotateX(-10deg) rotateY(360deg)}}
+.tree div{position:absolute;transform-style:preserve-3d}
+.tree i{position:absolute;inset:0;transform:rotateY(calc(var(--n,0)*45deg))}
+.tree i:nth-child(2){--n:1}.tree i:nth-child(3){--n:2}.tree i:nth-child(4){--n:3}
+
+.tier i{
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+  filter:brightness(calc(.8 + var(--n,0)*.08));
+  background:
+    radial-gradient(circle at 34% 82%,#ff4b42 0 4%,#0000 4.5%),
+    radial-gradient(circle at 66% 76%,#ffd166 0 4%,#0000 4.5%),
+    radial-gradient(circle at 50% 52%,#6ec8ff 0 3.5%,#0000 4%),
+    radial-gradient(circle at 20% 95%,#fff 0 3%,#0000 3.5%),
+    radial-gradient(circle at 82% 94%,#ff4b42 0 3.5%,#0000 4%),
+    repeating-linear-gradient(162deg,#0000 0 17%,#f3d27a 17% 18.5%,#0000 18.5% 30%),
+    linear-gradient(#3aa266,#1d6b3d);
+}
+.t1{top:40%;height:50%;left:0;width:100%}
+.t2{top:21%;height:40%;left:13%;width:74%}
+.t3{top:5%;height:30%;left:26%;width:48%}
+.trunk{top:88%;height:12%;left:45%;width:10%}
+.trunk i{background:linear-gradient(90deg,#5a3720,#7d5233)}
+.star{top:0;height:10%;left:44%;width:12%;animation:pulse 1.8s ease-in-out infinite alternate}
+.star i{background:#ffd34d;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+@keyframes pulse{to{filter:drop-shadow(0 0 calc(var(--s)*2) #ffcf5a) brightness(1.25)}}
+.shadow{position:absolute;width:calc(var(--s)*50);height:calc(var(--s)*8);top:calc(50% + var(--s)*33);left:50%;translate:-50% 0;background:radial-gradient(closest-side,#0006,#0000)}
+
+.flake{position:absolute;top:-2%;left:var(--x);width:var(--d);height:var(--d);border-radius:50%;background:#fff;opacity:.75;animation:fall var(--t) linear infinite;animation-delay:calc(var(--t)*-.5*var(--o))}
+@keyframes fall{to{transform:translate(4vmin,104vh)}}
+@media (prefers-reduced-motion:reduce){.tree,.star,.flake{animation:none}.tree{transform:rotateX(-10deg) rotateY(25deg)}}
+</style>
+</head>
+<body>
+<div class="scene" role="img" aria-label="Christmas tree made of crossed paper triangles">
+  <div class="shadow"></div>
+  <div class="tree">
+    <div class="trunk"><i></i><i></i><i></i><i></i></div>
+    <div class="tier t1"><i></i><i></i><i></i><i></i></div>
+    <div class="tier t2"><i></i><i></i><i></i><i></i></div>
+    <div class="tier t3"><i></i><i></i><i></i><i></i></div>
+    <div class="star"><i></i><i></i></div>
+  </div>
+  <span class="flake" style="--x:6%;--d:5px;--t:9s;--o:.1"></span>
+  <span class="flake" style="--x:14%;--d:3px;--t:12s;--o:1.3"></span>
+  <span class="flake" style="--x:23%;--d:6px;--t:8s;--o:.7"></span>
+  <span class="flake" style="--x:31%;--d:4px;--t:11s;--o:1.8"></span>
+  <span class="flake" style="--x:42%;--d:3px;--t:10s;--o:.4"></span>
+  <span class="flake" style="--x:55%;--d:5px;--t:13s;--o:1.1"></span>
+  <span class="flake" style="--x:63%;--d:4px;--t:9s;--o:1.6"></span>
+  <span class="flake" style="--x:72%;--d:6px;--t:12s;--o:.2"></span>
+  <span class="flake" style="--x:81%;--d:3px;--t:8s;--o:.9"></span>
+  <span class="flake" style="--x:90%;--d:5px;--t:11s;--o:1.4"></span>
+</div>
+</body>
+</html>

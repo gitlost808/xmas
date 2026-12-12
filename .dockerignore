@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!build.mjs
+!src/
+!src/**
+!nginx.conf
