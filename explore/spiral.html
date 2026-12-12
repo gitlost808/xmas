@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light spiral tree</title>
+<meta name="claude:search" content="A Christmas tree drawn only with glowing points of light wound in a double spiral, slowly turning in 3D. Drag sideways to spin it. Plain canvas, no libraries.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Spinning Christmas tree made of lights" role="img"></canvas>
+<script>
+{
+const c = document.getElementById('c'), g = c.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W = 0, H = 0;
+const fit = () => {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = c.clientWidth; H = c.clientHeight;
+  c.width = W * d; c.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+};
+const ro = new ResizeObserver(fit); ro.observe(c); fit();
+
+// one pre-rendered glow per colour; drawImage is far cheaper than a gradient per point
+const glow = rgb => {
+  const s = document.createElement('canvas'); s.width = s.height = 64;
+  const q = s.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)');
+  r.addColorStop(0.18, `rgba(${rgb},1)`);
+  r.addColorStop(0.45, `rgba(${rgb},.3)`);
+  r.addColorStop(1, `rgba(${rgb},0)`);
+  q.fillStyle = r; q.fillRect(0, 0, 64, 64);
+  return s;
+};
+const gold = glow('255,196,110'), red = glow('255,72,60'), pine = glow('80,220,150'), snow = glow('215,232,255');
+
+// two interleaved helices + a soft fill of green specks inside the cone
+const P = [], turns = 7, per = 260, TAU = Math.PI * 2;
+for (let s = 0; s < 2; s++) for (let i = 0; i < per; i++) {
+  const t = i / per;
+  P.push({ t, a: t * turns * TAU + s * Math.PI, r: 1 - t, img: s ? red : gold, size: 1, ph: Math.random() * 7 });
+}
+for (let i = 0; i < 420; i++) {
+  const t = 1 - Math.sqrt(Math.random());
+  P.push({ t, a: Math.random() * TAU, r: (1 - t) * (0.55 + 0.45 * Math.random()), img: pine, size: 0.55, ph: Math.random() * 7 });
+}
+const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.04, s: 2 + Math.random() * 4 }));
+
+let spin = 0, vel = 0.35, dragX = null;
+c.addEventListener('pointerdown', e => { dragX = e.clientX; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+c.addEventListener('pointermove', e => {
+  if (dragX === null) return;
+  const dx = e.clientX - dragX; dragX = e.clientX;
+  spin += dx * 0.01; vel = dx * 0.6;
+});
+const up = () => { dragX = null; c.style.cursor = ''; };
+c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+
+const star = (x, y, R, sx) => {
+  g.save(); g.translate(x, y); g.scale(sx, 1); g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.42 : R;
+    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fillStyle = '#ffd36b'; g.fill(); g.restore();
+};
+
+let last = performance.now();
+const frame = now => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (dragX === null) { vel += ((still ? 0 : 0.35) - vel) * Math.min(1, dt * 1.5); spin += vel * dt; }
+
+  g.clearRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  const h = H * 0.72, top = H * 0.16, R = Math.min(W * 0.38, h * 0.4), cx = W / 2, k = Math.min(W, H) / 360;
+
+  for (const p of P) {
+    const a = p.a + spin, z = Math.sin(a) * p.r, f = 3 / (3 + z);   // z > 0 is the far side
+    const x = cx + Math.cos(a) * p.r * R * f;
+    const y = top + (1 - p.t) * h - z * R * 0.14;                   // camera slightly above
+    const tw = still ? 1 : 0.6 + 0.4 * Math.sin(now * 0.004 + p.ph);
+    const s = 15 * p.size * f * k;
+    g.globalAlpha = (z > 0 ? 1 - 0.65 * z : 1) * tw;
+    g.drawImage(p.img, x - s / 2, y - s / 2, s, s);
+  }
+
+  g.globalAlpha = 0.9;
+  const sg = 80 * k; g.drawImage(gold, cx - sg / 2, top - sg / 2, sg, sg);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  star(cx, top, 13 * k, Math.max(0.15, Math.abs(Math.cos(spin))));
+
+  g.globalCompositeOperation = 'lighter';
+  for (const f of flakes) {
+    if (!still) { f.y += f.v * dt; f.x += Math.sin(now * 0.0007 + f.s) * 0.0004; if (f.y > 1) { f.y = 0; f.x = Math.random(); } }
+    g.globalAlpha = 0.45;
+    const s = f.s * k * 1.6; g.drawImage(snow, f.x * W - s / 2, f.y * H - s / 2, s, s);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
