@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Voxel Christmas tree</title>
-<meta name="description" content="A voxel Christmas tree turning under a night sky with pixel snow. Drag to turn it, tap it to hang a light.">
+<meta name="description" content="A voxel Christmas tree turning under a night sky with pixel snow. Drag to turn it, tap it to hang lights, tap them again to take them down.">
 <meta name="theme-color" content="#050a1c">
 <style>
 :root{color-scheme:dark}
@@ -18,14 +18,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hint{bottom:max(4vh,20px);transition:opacity .8s}
 .gone{opacity:0}
 #err{top:40%}
+#reset{position:fixed;top:16px;right:16px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ffffff40;background:#0b1430b3;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+#reset[hidden]{display:none}
+#reset:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
 </style>
 <script type="module" src="main.js"></script>
 </head>
 <body>
 <canvas id="back"></canvas>
-<canvas id="gl" role="img" aria-label="Voxel Christmas tree. Drag to turn it, tap it to hang a light."></canvas>
+<canvas id="gl" role="img" aria-label="Voxel Christmas tree. Drag to turn it, tap it to hang a light, tap a hung light to take it down."></canvas>
 <canvas id="front"></canvas>
-<p class="hint" id="hint">Drag to turn · Tap the tree to hang a light</p>
+<p class="hint" id="hint">Drag to turn · Tap to hang a light, tap it again to take it down</p>
+<button id="reset" type="button" hidden>Take lights down</button>
 <p id="err" hidden>This browser can't show the 3D tree (WebGL is off or unsupported).</p>
 <noscript><p style="position:fixed;top:40%;width:100%;text-align:center">The tree needs JavaScript to grow.</p></noscript>
 </body>
