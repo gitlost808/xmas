@@ -9,13 +9,22 @@
 html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="c" aria-label="Low-poly Christmas tree you can orbit" role="img"></canvas>
+<p id="err" hidden style="position:absolute;inset:auto 12px 12px;margin:0;font:13px/1.4 system-ui,sans-serif;color:#ffd6d2;background:#3a1512cc;padding:8px 10px;border-radius:8px"></p>
+<script>
+{
+const show = m => { const e = document.getElementById('err'); e.textContent = m; e.hidden = false; };
+addEventListener('error', e => show('Error: ' + (e.message || 'a script failed to load')), true);
+addEventListener('unhandledrejection', e => show('Error: ' + e.reason));
+try { if (!document.createElement('canvas').getContext('webgl2')) show('WebGL is unavailable in this browser.'); } catch (x) { show('WebGL check failed: ' + x.message); }
+setTimeout(() => { if (!window.treeStarted) show('The 3D scene did not start (three.js may not have loaded).'); }, 6000);
+}
+</script>
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/+esm';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js/+esm';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = document.getElementById('c');
@@ -116,6 +125,7 @@ scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, 
 
 const fit = () => {
   const w = el.clientWidth, h = el.clientHeight;
+  if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   const dir = camera.position.clone().sub(controls.target).normalize();
@@ -124,6 +134,7 @@ const fit = () => {
 const ro = new ResizeObserver(fit); ro.observe(el); fit();
 
 const clock = new THREE.Clock();
+window.treeStarted = true;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   if (!still) {
