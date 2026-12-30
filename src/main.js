@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { newYear, pixels } from './newyear.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = {
@@ -128,6 +129,70 @@ const bg = back.getContext('2d'), fg = front.getContext('2d');
 let W = 0, H = 0, k = 1;
 const stars = Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.random() ** 1.6 * 0.8, s: Math.random() < 0.15 ? 2 : 1, ph: Math.random() * 7 }));
 const flakes = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random(), w: Math.random() * 7 }));
+
+// ---------- New Year: pixel countdown, then fireworks behind the tree ----------
+// ?now=2026-12-31T23:59:45 starts the page at that local time, to rehearse midnight
+const asked = Date.parse(new URLSearchParams(location.search).get('now'));
+const shift = Number.isNaN(asked) ? 0 : asked - Date.now();
+const nyBox = document.getElementById('newyear'), digits = document.getElementById('digits');
+let ny = { mode: 'off', text: '' }, drawn = '';
+const drawDigits = () => {
+  const { cells, width } = pixels(ny.text), dpr = renderer.getPixelRatio();
+  const big = ny.mode === 'party' || ny.left <= 10;
+  const px = Math.max(3, Math.floor(Math.min((W - 32) / width, H * (big && H > 500 ? 0.15 : 0.1) / 5, big && W > 760 ? 22 : 13)));
+  digits.width = width * px * dpr; digits.height = 5 * px * dpr;
+  digits.style.width = `${width * px}px`; digits.style.height = `${5 * px}px`;
+  const g = digits.getContext('2d'), edge = Math.max(1, Math.round(px / 5));
+  g.scale(dpr, dpr);
+  for (const [x, y] of cells) {
+    g.fillStyle = '#b9791f'; g.fillRect(x * px, y * px, px, px);
+    g.fillStyle = '#ffd34d'; g.fillRect(x * px, y * px, px, px - edge);
+  }
+};
+const tickNewYear = () => {
+  const was = ny.mode;
+  ny = newYear(new Date(Date.now() + shift));
+  if (ny.mode !== was) {
+    nyBox.hidden = ny.mode === 'off';
+    document.getElementById('caption').textContent = ny.mode === 'count' ? `until ${ny.year}` : 'Happy New Year!';
+    document.getElementById('greeting').textContent = ny.mode === 'party' ? `Happy New Year ${ny.year}!` : '';
+    fit();
+  }
+  if (ny.text && ny.text !== drawn) drawDigits();
+  drawn = ny.text;
+};
+
+const rockets = [], sparks = [];
+let nextRocket = 0;
+const drawFireworks = (t, dt) => {
+  if (ny.mode === 'party' && !still && t > nextRocket) {
+    // busy for the first three minutes, then one now and again all day
+    nextRocket = t + (ny.since < 180 ? 0.35 + Math.random() * 0.6 : 3 + Math.random() * 3);
+    rockets.push({ x: 0.08 + Math.random() * 0.84, y: 1, to: 0.12 + Math.random() * 0.4, c: bulbs[Math.floor(Math.random() * bulbs.length)] });
+  }
+  const u = Math.min(W, H), dot = Math.max(2, Math.round(3.5 * k)), css = c => `#${c.toString(16).padStart(6, '0')}`;
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    r.y -= dt * 0.75;
+    bg.globalAlpha = 0.9; bg.fillStyle = css(r.c); bg.fillRect(Math.round(r.x * W), Math.round(r.y * H), dot, dot * 3);
+    if (r.y > r.to) continue;
+    rockets.splice(i, 1);
+    for (let n = 0; n < 60; n++) {
+      const a = Math.random() * Math.PI * 2, v = u * (0.06 + 0.3 * Math.sqrt(Math.random()));
+      sparks.push({ x: r.x * W, y: r.y * H, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: Math.random() < 0.2 ? 0xffffff : r.c, age: 0, life: 1.1 + Math.random() * 0.9 });
+    }
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.age += dt;
+    if (s.age > s.life) { sparks[i] = sparks[sparks.length - 1]; sparks.pop(); continue; }
+    const drag = Math.exp(-1.6 * dt);
+    s.vx *= drag; s.vy = s.vy * drag + u * 0.12 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    bg.globalAlpha = 1 - (s.age / s.life) ** 2; bg.fillStyle = css(s.c);
+    bg.fillRect(Math.round(s.x), Math.round(s.y), dot, dot);
+  }
+};
+
 const draw2d = (t, dt) => {
   bg.clearRect(0, 0, W, H); fg.clearRect(0, 0, W, H);
   bg.fillStyle = fg.fillStyle = '#fff';
@@ -135,6 +200,8 @@ const draw2d = (t, dt) => {
     bg.globalAlpha = still ? 0.7 : 0.3 + 0.7 * Math.abs(Math.sin(t * 0.7 + s.ph));
     const z = Math.round(s.s * k); bg.fillRect(Math.round(s.x * W), Math.round(s.y * H), z, z);
   }
+  drawFireworks(t, dt);
+  bg.fillStyle = '#fff';
   for (const f of flakes) {
     if (!still) {
       f.y += dt * (0.03 + 0.09 * f.z); f.x += Math.sin(t * 0.6 + f.w) * dt * 0.01;
@@ -151,13 +218,16 @@ const fit = () => {
   if (!W || !H) return;
   const a = W / H, half = Math.max(16, 11.5 / a), dpr = renderer.getPixelRatio();
   renderer.setSize(W, H, false);
-  Object.assign(camera, { left: -half * a, right: half * a, top: half, bottom: -half });
+  // zoom out a little to fit the countdown above the star; wide screens have no free sky there
+  const sky = ny.mode === 'off' ? 0 : half * (a > 0.75 ? 0.5 : 0.15), mid = half + sky / 2;
+  Object.assign(camera, { left: -mid * a, right: mid * a, top: half + sky, bottom: -half });
   camera.updateProjectionMatrix();
-  haloMat.size = (H * dpr) / (2 * half) * 2.6;
+  haloMat.size = (H * dpr) / (2 * mid) * 2.6;
   k = Math.min(2, Math.max(0.8, Math.min(W, H) / 500));
   for (const c of [back, front]) { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
+  if (ny.text) drawDigits();
 };
-const ro = new ResizeObserver(fit); ro.observe(document.body); fit();
+const ro = new ResizeObserver(fit); ro.observe(document.body); fit(); tickNewYear();
 
 // ---------- tap to hang a light ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -178,9 +248,12 @@ el.addEventListener('pointerup', e => {
 });
 
 // ---------- loop ----------
-const level = (L, t) => L.kind === 'star' || still ? 1 : 0.25 + 0.75 * Math.min(1, Math.max(0, Math.sin(t * 1.6 + L.ph) * 3 + 0.5));
+// in the last ten seconds the lights go out and fill the tree from the bottom up, the star at midnight
+const filling = L => L.y < top * (1 - ny.left / 10) ? 1 : 0.08;
+const level = (L, t) => ny.mode === 'count' && ny.left <= 10 && !still ? filling(L) : L.kind === 'star' || still ? 1 : 0.25 + 0.75 * Math.min(1, Math.max(0, Math.sin(t * 1.6 + L.ph) * 3 + 0.5));
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  tickNewYear();
   lights.forEach((L, i) => {
     col.copy(L.col).multiplyScalar(level(L, t));
     lit.setColorAt(i, col);
